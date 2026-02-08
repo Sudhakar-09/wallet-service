@@ -311,13 +311,67 @@ Starts:
 
 ---
 
-## 9. Concurrency & Data Safety
+## 9. Database Setup, Technology Choices, and Concurrency Handling
 
-- Row-level locking (`SELECT FOR UPDATE`)
-- Single DB transaction per operation
-- Idempotency enforcement
-- Immutable audit ledger
-- Balance never goes negative
+### 9.1 Database Spin-Up and Seed Initialization
+
+The Wallet Service uses **PostgreSQL** running inside a Docker container defined in `docker-compose.yml`.
+
+- Database credentials are provided via environment variables
+- The Wallet Service starts only after the database container is available
+- Schema and seed data are initialized automatically using a SQL seed script
+
+This ensures the service is immediately usable after startup with consistent and predictable data.
+
+---
+
+### 9.2 Technology Choices and Rationale
+
+**Spring Boot**
+- Simplifies backend service development
+- Provides built-in transaction management
+- Encourages a clean, layered architecture
+
+**PostgreSQL**
+- Strong ACID guarantees for data integrity
+- Reliable under concurrent read/write workloads
+- Well-suited for ledger-style financial data
+
+**Spring Data JPA (Hibernate)**
+- Reduces boilerplate persistence code
+- Integrates seamlessly with Spring transactions
+- Allows explicit database locking when required
+
+**Docker & Docker Compose**
+- Ensures consistent environments across setups
+- Enables one-command startup
+- Provides parity between local and cloud deployments
+
+**AWS EC2**
+- Simple and controlled deployment environment
+- Suitable for stateful backend services
+- Provides flexibility for scaling and maintenance
+
+---
+
+### 9.3 Concurrency, Idempotency, and Data Safety
+
+**Concurrency Handling**
+- Wallet rows are locked using `SELECT FOR UPDATE`
+- Only one transaction can modify a wallet at a time
+- Concurrent requests wait until the lock is released
+
+**Transaction Management**
+- Each wallet operation runs inside a single database transaction
+- Balance updates and audit entries are atomic
+- Any failure triggers a full rollback
+
+**Idempotency Enforcement**
+- Each request requires a unique idempotency key
+- Database-level constraints prevent duplicate execution
+- Ensures safe retries and prevents double processing
+
+This design guarantees correctness and data consistency under concurrent access.
 
 ---
 
